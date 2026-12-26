@@ -1,8 +1,9 @@
 import { toBlob } from 'html-to-image'
 import { useRef, useState } from 'react'
-import type { DataHitung, HasilHitung, Status } from '../data/tipe'
-import { LABEL_STATUS, komentar } from '../data/komentar'
-import { rupiah, tampil } from './format'
+import type { EvaluationInput, EvaluationResult } from '../types/worthit'
+import { KOMENTAR, LABEL_VERDICT } from '../data/komentar'
+import { biayaBulanan } from '../data/sumber'
+import { angka, rupiah } from './format'
 import { unduh } from './unduh'
 import { Dialog } from './Dialog'
 import { Ikon } from './Ikon'
@@ -16,13 +17,13 @@ const tepi = `polygon(${[
   ...Array.from({ length: gigi * 2 + 1 }, (_, i) => `${100 - (i / (gigi * 2)) * 100}% calc(100% - ${i % 2 ? '7px' : '0px'})`),
 ].join(',')})`
 
-export function Struk({ data, hasil, status, tutup, lapor }: { data: DataHitung; hasil: HasilHitung; status: Status | null; tutup: () => void; lapor: (t: string) => void }) {
+export function Struk({ data, hasil, tutup, lapor }: { data: EvaluationInput; hasil: EvaluationResult; tutup: () => void; lapor: (t: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [warna, setWarna] = useState<Warna>('merahmuda')
   const [tanggal] = useState(() => new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))
   const [sibuk, setSibuk] = useState(false)
   const bisaBagi = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([], 'a.png', { type: 'image/png' })] })
-  const namaFile = `worthit-${data.nama.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'struk'}.png`
+  const namaFile = `worthit-${data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'struk'}.png`
 
   async function buat(aksi: 'unduh' | 'bagi') {
     setSibuk(true)
@@ -35,7 +36,7 @@ export function Struk({ data, hasil, status, tutup, lapor }: { data: DataHitung;
       if ((e as Error).name !== 'AbortError') lapor('Gambar gagal dibuat. Coba tekan sekali lagi.')
     } finally { setSibuk(false) }
   }
-  const { utama } = hasil
+  const jam = data.type === 'subscription' ? hasil.effectiveWorkTime.hours : hasil.upfrontWorkTime.hours
   return (
     <Dialog kelas="modal" judul="Struk buat dibagikan" tutup={tutup}>
       <div className="struk-tata">
@@ -44,18 +45,19 @@ export function Struk({ data, hasil, status, tutup, lapor }: { data: DataHitung;
             <div className="struk" style={{ clipPath: tepi }}>
               <p className="struk-merek">WorthIt Lab</p>
               <p className="struk-tanggal">{tanggal}</p>
-              <p className="struk-nama">{data.nama.trim() || 'Tanpa nama'}</p>
+              <p className="struk-nama">{data.name.trim() || 'Tanpa nama'}</p>
               <hr />
-              <p className="struk-label">{utama.label}</p>
-              <p className="struk-angka">{utama.nilai === null ? utama.kosong : tampil(utama.nilai, utama.satuan)}</p>
+              <p className="struk-label">Biaya tiap kali pakai</p>
+              <p className="struk-angka">{hasil.headlineCost === null ? 'Belum kepakai' : rupiah(hasil.headlineCost)}</p>
               <hr />
               <dl>
-                <div><dt>Beban per bulan</dt><dd>{rupiah(hasil.bebanBulanan)}</dd></div>
-                {hasil.jamKerja !== null && data.mode !== 'jamKerja' && <div><dt>Setara kerja</dt><dd>{tampil(hasil.jamKerja, 'jam')}</dd></div>}
-                {hasil.rincian.filter((x) => x.nilai !== null).slice(0, 2).map((x) => <div key={x.label}><dt>{x.label}</dt><dd>{tampil(x.nilai!, x.satuan)}</dd></div>)}
+                <div><dt>{data.type === 'one_time' ? 'Harga beli' : 'Sekali bayar'}</dt><dd>{rupiah(data.type === 'one_time' ? data.price : data.pricePerCycle)}</dd></div>
+                <div><dt>Biaya per bulan</dt><dd>{rupiah(biayaBulanan(hasil))}</dd></div>
+                {jam !== null && <div><dt>Setara kerja{data.type === 'subscription' && ' tiap bulan'}</dt><dd>{angka(jam)} jam</dd></div>}
+                <div><dt>Skor</dt><dd>{Math.round(hasil.score)}/100</dd></div>
               </dl>
-              {status && <p className={`cap ${status}`}>{LABEL_STATUS[status]}</p>}
-              <p className="struk-komentar">{komentar(data.mode, status, hasil)}</p>
+              <p className={`cap ${hasil.verdict}`}>{LABEL_VERDICT[hasil.verdict]}</p>
+              <p className="struk-komentar">{KOMENTAR[hasil.verdict]}</p>
             </div>
           </div>
         </div>

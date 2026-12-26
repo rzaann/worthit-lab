@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import type { Kolom } from '../data/preset'
 import { bacaAngka, bacaRupiah } from './format'
 
-export function KolomInput({ kolom, nilai, ubah }: { kolom: Omit<Kolom, 'kunci'>; nilai: number; ubah: (n: number) => void }) {
+export function KolomInput({ kolom, nilai, ubah }: { kolom: Kolom; nilai: number; ubah: (n: number) => void }) {
   const id = useId()
   const [draf, setDraf] = useState<string | null>(null)
   const rupiah = kolom.jenis === 'rupiah'
