@@ -22,8 +22,8 @@ function rincian({ metrics: m }: EvaluationResult): [string, string][] {
   ]
 }
 
-interface Props { data: EvaluationInput; hasil: EvaluationResult; simpan: () => void; bagikan: () => void; isiProfil: () => void }
-export function KartuHasil({ data, hasil, simpan, bagikan, isiProfil }: Props) {
+interface Props { data: EvaluationInput; hasil: EvaluationResult; simpan: () => void; /** Ada kalau barangnya sudah di rak. */ perbarui?: () => void; bagikan: () => void; isiProfil: () => void }
+export function KartuHasil({ data, hasil, simpan, perbarui, bagikan, isiProfil }: Props) {
   const langganan = data.type === 'subscription'
   const hari = hasil.recommendedCoolingOffDays
   return (
@@ -49,7 +49,12 @@ export function KartuHasil({ data, hasil, simpan, bagikan, isiProfil }: Props) {
         ? <><strong>Tunggu {hari} hari dulu.</strong>{hasil.recommendedReviewDate && ` Cek lagi ${tanggal(hasil.recommendedReviewDate)}.`}</>
         : <strong>Nggak perlu masa tunggu.</strong>}</p></div>
       <div className="aksi">
-        <button type="button" className="tombol utama" onClick={simpan}><Ikon nama="tambah" />{hari > 0 ? 'Simpan dan tunggu' : 'Simpan ke rak'}</button>
+        {perbarui ? (
+          <>
+            <button type="button" className="tombol utama" onClick={perbarui}><Ikon nama="cek" />Perbarui di rak</button>
+            <button type="button" className="tombol" onClick={simpan}><Ikon nama="tambah" />Simpan jadi baru</button>
+          </>
+        ) : <button type="button" className="tombol utama" onClick={simpan}><Ikon nama="tambah" />{hari > 0 ? 'Simpan dan tunggu' : 'Simpan ke rak'}</button>}
         <button type="button" className="tombol" onClick={bagikan}><Ikon nama="bagikan" />Buat struk</button>
       </div>
 
