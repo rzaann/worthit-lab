@@ -36,7 +36,6 @@ export default function Aplikasi() {
   const hasil = useMemo(() => layanan.evaluasi(data, profil), [data, profil])
   const skenario = useMemo(() => skenarioPakai(data, profil), [data, profil])
 
-  useEffect(() => { layanan.simpan?.({ incomeProfile: profil, items }) }, [profil, items])
   useEffect(() => {
     document.documentElement.dataset.tema = tema
     document.documentElement.lang = 'id'
@@ -56,24 +55,42 @@ export default function Aplikasi() {
     return () => o.disconnect()
   }, [layar])
 
+  /** Satu-satunya jalan mengubah profil dan rak. Disimpan hanya saat ada perubahan, jadi membuka web tidak menimpa data lama yang gagal dibaca. */
+  function catat(baru: { profil?: IncomeProfile | null; items?: EvaluationInput[] }, kabar = '') {
+    const p = baru.profil === undefined ? profil : baru.profil
+    const i = baru.items ?? items
+    setProfil(p)
+    setItems(i)
+    const peringatan = layanan.simpan?.({ incomeProfile: p, items: i })
+    setPesan(peringatan ? `${peringatan} Ekspor cadangan dari Rak biar datamu nggak hilang.` : kabar)
+  }
   const pilih = (d: EvaluationInput) => { if (d.type !== data.type) draf.current[data.type] = data; setData(d) }
   function simpanRak() {
     const kini = new Date().toISOString()
-    setItems([...items, { ...data, id: `${data.id.split('--')[0]}--${Date.now()}`, status: 'waiting', reviewDate: hasil.recommendedReviewDate, createdAt: kini, updatedAt: kini }])
-    setPesan(`${data.name.trim() || 'Tanpa nama'} masuk rak`)
+    const baru: EvaluationInput = { ...data, id: `${data.id.split('--')[0]}--${Date.now()}`, status: 'waiting', reviewDate: hasil.recommendedReviewDate, createdAt: kini, updatedAt: kini }
+    setData(baru)
+    catat({ items: [...items, baru] }, `${data.name.trim() || 'Tanpa nama'} masuk rak`)
   }
-  const ubahStatus = (id: string, status: ItemStatus) => setItems(items.map((x) => x.id === id ? { ...x, status, updatedAt: new Date().toISOString() } : x))
+  const diRak = items.find((x) => x.id === data.id)
+  function perbaruiRak() {
+    if (!diRak) return
+    // Tanggal cek lagi tetap, kecuali editannya mengubah lama masa tunggu.
+    const tungguSama = layanan.evaluasi(diRak, profil).recommendedCoolingOffDays === hasil.recommendedCoolingOffDays
+    const baru: EvaluationInput = { ...data, status: diRak.status, reviewDate: tungguSama ? diRak.reviewDate : hasil.recommendedReviewDate, createdAt: diRak.createdAt, updatedAt: new Date().toISOString() }
+    catat({ items: items.map((x) => x.id === baru.id ? baru : x) }, `${data.name.trim() || 'Tanpa nama'} diperbarui`)
+  }
+  const ubahStatus = (id: string, status: ItemStatus) => catat({ items: items.map((x) => x.id === id ? { ...x, status, updatedAt: new Date().toISOString() } : x) })
   function hapus(item: EvaluationInput) {
     setTerhapus({ item, posisi: items.findIndex((x) => x.id === item.id) })
-    setItems(items.filter((x) => x.id !== item.id))
+    catat({ items: items.filter((x) => x.id !== item.id) })
   }
   function urungkan() {
     if (!terhapus) return
-    setItems(items.toSpliced(terhapus.posisi, 0, terhapus.item))
+    catat({ items: items.toSpliced(terhapus.posisi, 0, terhapus.item) })
     setTerhapus(null)
   }
   async function impor(f: File) {
-    try { const d = layanan.impor!(await f.text()); setItems(d.items); setProfil(d.incomeProfile); setPesan('Cadangan dipulihkan') }
+    try { const d = layanan.impor!(await f.text()); catat({ items: d.items, profil: d.incomeProfile }, 'Cadangan dipulihkan') }
     catch { setPesan('File ini bukan cadangan WorthIt Lab. Pilih file JSON hasil ekspor.') }
   }
 
@@ -95,7 +112,7 @@ export default function Aplikasi() {
           <div className="tata">
             <Form data={data} ubah={setData} pilih={pilih} gantiJenis={(t) => { if (t !== data.type) pilih(draf.current[t] ?? contohUntuk(t)) }} />
             <div className="kanan">
-              <div ref={refHasil}><KartuHasil data={data} hasil={hasil} simpan={simpanRak} bagikan={() => setBuka('struk')} isiProfil={() => setBuka('profil')} /></div>
+              <div ref={refHasil}><KartuHasil data={data} hasil={hasil} simpan={simpanRak} perbarui={diRak && perbaruiRak} bagikan={() => setBuka('struk')} isiProfil={() => setBuka('profil')} /></div>
               <GrafikSkenario biaya={skenario} />
               {hasil.metrics.kind === 'subscription' && <GrafikProyeksi metrik={hasil.metrics} />}
             </div>
@@ -110,7 +127,7 @@ export default function Aplikasi() {
           <Lencana verdict={hasil.verdict} />
         </button>
       )}
-      {buka === 'profil' && <Profil profil={profil} tutup={() => setBuka(null)} simpan={(p) => { setProfil(p); setBuka(null); setPesan(p ? 'Pemasukan tersimpan' : 'Pemasukan dihapus') }} />}
+      {buka === 'profil' && <Profil profil={profil} tutup={() => setBuka(null)} simpan={(p) => { setBuka(null); catat({ profil: p }, p ? 'Pemasukan tersimpan' : 'Pemasukan dihapus') }} />}
       {buka === 'rak' && <Rak items={items} profil={profil} terhapus={terhapus?.item ?? null} ubahStatus={ubahStatus} hapus={hapus} urungkan={urungkan}
         buka={(d) => { pilih(d); setLayar('hitung'); setBuka(null) }} isiProfil={() => setBuka('profil')} tutup={() => setBuka(null)} impor={impor}
         ekspor={() => unduh(new Blob([layanan.ekspor!({ incomeProfile: profil, items })], { type: 'application/json' }), 'cadangan-worthit.json')} />}

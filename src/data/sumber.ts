@@ -32,7 +32,8 @@ export interface Layanan {
   bandingkan(kiri: EvaluationInput, kanan: EvaluationInput, profil: IncomeProfile | null): ComparisonPairResult
   // Opsional. Selama belum diisi, daftar hilang saat refresh dan tombol cadangan tidak muncul.
   muat?(): WorthItState
-  simpan?(state: Pick<WorthItState, 'incomeProfile' | 'items'>): void
+  /** Mengembalikan peringatan kalau gagal tersimpan, null kalau berhasil. */
+  simpan?(state: Pick<WorthItState, 'incomeProfile' | 'items'>): string | null
   ekspor?(state: Pick<WorthItState, 'incomeProfile' | 'items'>): string
   /** Lempar error kalau file tidak valid. */
   impor?(teks: string): Pick<WorthItState, 'incomeProfile' | 'items'>
@@ -56,9 +57,7 @@ export const layanan: Layanan = {
       : { leftItemId: kiri.id, rightItemId: kanan.id, winnerItemId: null, monthlyCostDelta: 0, breakEvenMonths: null, explanation: 'Biaya bulanannya sama.' }
   },
   muat: () => muatState(),
-  simpan: (state) => {
-    simpanState(state)
-  },
+  simpan: (state) => simpanState(state).warning,
   ekspor: (state) => eksporCadangan(state),
   impor: (teks) => imporCadangan(teks),
 }
