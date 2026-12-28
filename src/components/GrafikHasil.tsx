@@ -1,9 +1,9 @@
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { SubscriptionMetrics } from '../types/worthit'
-import { angka, rupiah, rupiahPendek } from './format'
+import { rupiah, rupiahPendek } from './format'
+import { saatTampak } from './gerak'
 
 const sumbu = { stroke: 'var(--garis)', tick: { fill: 'var(--redup)', fontSize: 12 }, tickLine: false } as const
-const NAMA = ['Lebih rajin', 'Sesuai rencana', 'Turun setengah']
 
 interface IsiTip { active?: boolean; label?: number | string; payload?: readonly { name?: unknown; value?: unknown; color?: string }[] }
 const Tip = ({ active, payload, label }: IsiTip) => active && payload?.length ? (
@@ -24,7 +24,7 @@ export function GrafikImpas({ a, b, bulanImpas }: { a: Garis; b: Garis; bulanImp
       <h3>{bulanImpas === null ? 'Uang yang keluar tiap bulan' : `Impas di bulan ke-${bulanImpas}`}</h3>
       <p className="bantuan">Total uang yang sudah keluar sampai tiap bulan.</p>
       <div className="legenda"><span><i className="seri-a" />{a.nama}</span><span><i className="seri-b" />{b.nama}</span></div>
-      <div className="grafik">
+      <div className="grafik garis" ref={saatTampak}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={titik} margin={{ top: 26, right: 14, left: 0, bottom: 4 }}>
             <CartesianGrid stroke="var(--garis)" vertical={false} />
@@ -58,11 +58,11 @@ export function GrafikProyeksi({ metrik: m }: { metrik: SubscriptionMetrics }) {
   ]
   const adaImbal = o.annualReturnRatePct > 0
   return (
-    <section className="kaca" aria-label="Grafik proyeksi langganan">
-      <h2>Lima tahun langganan = {rupiah(m.fiveYearCost)}</h2>
+    <section className="blok" aria-label="Grafik proyeksi langganan">
+      <h3>Lima tahun langganan, keluar {rupiah(m.fiveYearCost)}</h3>
       <p className="bantuan">{adaImbal ? `Kalau ditabung dengan imbal ${String(o.annualReturnRatePct).replace('.', ',')}% setahun, perkiraannya jadi ${rupiah(o.fiveYears)}.` : 'Dengan harga dan pemakaian yang sama terus.'}</p>
       {adaImbal && <div className="legenda"><span><i className="seri-a" />Dipakai langganan</span><span><i className="seri-b" />Kalau ditabung</span></div>}
-      <div className="grafik">
+      <div className="grafik" ref={saatTampak}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={isi} margin={{ top: 24, right: 4, left: 4, bottom: 4 }} barGap={2}>
             <XAxis dataKey="nama" {...sumbu} />
@@ -74,33 +74,6 @@ export function GrafikProyeksi({ metrik: m }: { metrik: SubscriptionMetrics }) {
             {adaImbal && <Bar dataKey="tabung" name="Kalau ditabung" fill="var(--seri-b)" radius={[4, 4, 0, 0]} maxBarSize={52} isAnimationActive={false}>
               <LabelList dataKey="tabung" position="top" formatter={(v: unknown) => rupiahPendek(Number(v))} fill="var(--teks)" fontSize={12} fontWeight={600} />
             </Bar>}
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </section>
-  )
-}
-
-export function GrafikSkenario({ biaya }: { biaya: (number | null)[] }) {
-  if (biaya.some((b) => b === null)) return null
-  const isi = biaya.map((b, i) => ({ nama: NAMA[i], biaya: b! }))
-  const [, normal, males] = isi
-  const naik = normal.biaya > 0 ? males.biaya / normal.biaya : 1
-  return (
-    <section className="kaca" aria-label="Grafik skenario pemakaian">
-      <h2>Kalau males, tiap pakai jadi {rupiah(males.biaya)}</h2>
-      <p className="bantuan">{naik > 1.05 ? `Itu ${angka(naik)} kali lipat dari rencana awalmu.` : 'Hampir nggak beda dari rencana awalmu.'}</p>
-      <div className="grafik pendek">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={isi} margin={{ top: 24, right: 4, left: 4, bottom: 4 }}>
-            <XAxis dataKey="nama" {...sumbu} interval={0} />
-            <YAxis hide domain={[0, 'dataMax']} />
-            <Tooltip cursor={{ fill: 'var(--garis)' }} content={({ active, payload }) => active && payload?.[0] ? (
-              <div className="tip"><p>{payload[0].payload.nama}</p><div>Tiap pakai<b>{rupiah(payload[0].payload.biaya)}</b></div></div>) : null} />
-            <Bar dataKey="biaya" radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false}>
-              {isi.map((s) => <Cell key={s.nama} fill={s === males ? 'var(--seri-a)' : 'var(--batang)'} />)}
-              <LabelList dataKey="biaya" position="top" formatter={(v: unknown) => rupiahPendek(Number(v))} fill="var(--teks)" fontSize={13} fontWeight={600} />
-            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>

@@ -1,7 +1,6 @@
 export const Logo = () => (
-  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-    <rect width="32" height="32" rx="8" fill="#131a38" />
-    <path d="M8 6h16v20l-2.7-2-2.6 2-2.7-2-2.7 2-2.6-2L8 26z" fill="#f7a8c4" />
-    <path d="M12 14.5l3 3 5.5-6" fill="none" stroke="#131a38" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+  <svg className="logo" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+    <path d="M4 2h20v24l-3.3-2.4-3.4 2.4-3.3-2.4-3.3 2.4-3.4-2.4L4 26z" fill="var(--aksen)" />
+    <path className="logo-cek" d="M9 12.5l3.6 3.6L19 9" fill="none" stroke="var(--bidang)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )

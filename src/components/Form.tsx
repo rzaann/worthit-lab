@@ -1,7 +1,6 @@
 import type { EvaluationInput, EvaluationType, ItemCategory, UsagePeriod } from '../types/worthit'
 import { BENCHMARK } from '../data/benchmark'
 import { KOLOM_BELI, KOLOM_LANGGANAN, NAMA_JENIS, NAMA_PERIODE, NAMA_PRIORITAS, NAMA_SIKLUS, PRESET } from '../data/preset'
-import { Ceklis } from './Ceklis'
 import { rupiah } from './format'
 import { Ikon } from './Ikon'
 import { KolomInput } from './KolomInput'
@@ -13,13 +12,19 @@ export function Form({ data, ubah, pilih, gantiJenis }: Props) {
   const patokan = BENCHMARK[data.category]
   const maksPakai = (p: UsagePeriod) => (p === 'total' ? 2000 : KOLOM_BELI.usageCount.max)
   return (
-    <section className="kaca form" aria-label="Isi angkanya">
-      <Pilihan label="Jenis pengeluaran" tampilLabel={false} opsi={NAMA_JENIS} nilai={data.type} ubah={gantiJenis} />
-      <div className="contoh">
-        <p>Coba contoh</p>
-        <div className="chip-baris">
-          {PRESET.map((p) => <button type="button" key={p.id} className="chip" aria-pressed={p.id === data.id} onClick={() => pilih(p)}>{p.name}</button>)}
-        </div>
+    <section className="form" aria-label="Isi angkanya">
+      <h1>Beneran kepakai, atau cuma kepengin?</h1>
+      <Pilihan label="Jenis pengeluaran" tampilLabel={false} besar opsi={NAMA_JENIS} nilai={data.type} ubah={gantiJenis} />
+      <div className="contoh" key={data.type}>
+        <p>Mulai dari contoh</p>
+        {PRESET.filter((p) => p.type === data.type).map((p) => {
+          const pilihan = p.id === data.id.split('--')[0]
+          return (
+            <button type="button" key={p.id} className="contoh-baris" aria-pressed={pilihan} onClick={() => pilih(p)}>
+              <span>{p.name}</span><span>{pilihan ? 'Dipilih' : p.type === 'one_time' ? rupiah(p.price) : `${rupiah(p.pricePerCycle)}, ${NAMA_SIKLUS[p.billingCycle].toLowerCase()}`}</span>
+            </button>
+          )
+        })}
       </div>
       <div className="dua">
         <div className="kolom nama">
@@ -62,10 +67,6 @@ export function Form({ data, ubah, pilih, gantiJenis }: Props) {
       <p className="bantuan">Patokan bagus kategori ini: di bawah {rupiah(patokan.goodCostPerUseMax)} tiap pakai. Angka perkiraan.</p>
       <Pilihan label="Ini buat kamu" opsi={NAMA_PRIORITAS} nilai={data.priority} ubah={(priority) => ubah({ ...data, priority })} />
 
-      <details className="lipat">
-        <summary>Cek dulu, impulsif nggak?<Ikon nama="bawah" /></summary>
-        <div className="lipat-isi"><Ceklis key={data.id} awal={data.impulseCheck} ubah={(impulseCheck) => ubah({ ...data, impulseCheck })} /></div>
-      </details>
       <details className="lipat">
         <summary>Atur lebih detail<Ikon nama="bawah" /></summary>
         <div className="lipat-isi">
