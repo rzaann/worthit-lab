@@ -188,11 +188,41 @@ function parseSavedPayload(raw: unknown): {
   }
 }
 
-function cadangkanRawRusak(storage: StorageLike, rawText: string): void {
+let lastBackupTimestamp = 0
+let backupSeq = 0
+
+function buatKeyCadanganRusak(storage: StorageLike): string {
+  const now = Date.now()
+  if (now === lastBackupTimestamp) {
+    backupSeq += 1
+  } else {
+    lastBackupTimestamp = now
+    backupSeq = 0
+  }
+
+  let candidate = backupSeq === 0 ? `${KEY_RUSAK}:${now}` : `${KEY_RUSAK}:${now}-${backupSeq}`
   try {
-    storage.setItem(KEY_RUSAK, rawText)
+    while (storage.getItem(candidate) !== null) {
+      backupSeq += 1
+      candidate = `${KEY_RUSAK}:${now}-${backupSeq}`
+    }
+  } catch {
+    // Jika getItem gagal, gunakan candidate berbasis timestamp + seq
+  }
+  return candidate
+}
+
+function cadangkanRawRusak(
+  storage: StorageLike,
+  rawText: string,
+): { ok: true; key: string } | { ok: false } {
+  const backupKey = buatKeyCadanganRusak(storage)
+  try {
+    storage.setItem(backupKey, rawText)
+    return { ok: true, key: backupKey }
   } catch {
     // Abaikan error storage (kuota penuh / diblokir) agar aplikasi tidak crash
+    return { ok: false }
   }
 }
 
@@ -215,10 +245,18 @@ function simpanStateAmanKeKeyUtama(storage: StorageLike, state: WorthItState): v
 function resetDenganCadangan(
   storage: StorageLike,
   rawText: string,
-  warning: string,
+  alasan: string,
 ): WorthItState {
-  cadangkanRawRusak(storage, rawText)
-  const kosong = buatStateKosong(warning)
+  const backup = cadangkanRawRusak(storage, rawText)
+  if (!backup.ok) {
+    return buatStateKosong(
+      `${alasan} Salinan cadangan gagal disimpan, sehingga data lama di penyimpanan utama dibiarkan utuh (tidak ditimpa).`,
+    )
+  }
+
+  const kosong = buatStateKosong(
+    `${alasan} Salinan mentah diamankan ke ${backup.key} dan state direset otomatis.`,
+  )
   simpanStateAmanKeKeyUtama(storage, kosong)
   return kosong
 }
@@ -244,35 +282,19 @@ export function muatState(customStorage?: StorageLike | null): WorthItState {
   try {
     parsed = JSON.parse(rawText)
   } catch {
-    return resetDenganCadangan(
-      storage,
-      rawText,
-      'Data tersimpan di browser rusak, salinan mentahnya diamankan, dan state direset otomatis.',
-    )
+    return resetDenganCadangan(storage, rawText, 'Data tersimpan di browser rusak.')
   }
 
   if (!isRecord(parsed)) {
-    return resetDenganCadangan(
-      storage,
-      rawText,
-      'Format data tersimpan tidak valid, salinan mentahnya diamankan, dan state direset otomatis.',
-    )
+    return resetDenganCadangan(storage, rawText, 'Format data tersimpan tidak valid.')
   }
 
   if (parsed.schemaVersion !== SCHEMA_VERSION) {
-    return resetDenganCadangan(
-      storage,
-      rawText,
-      'Versi data tersimpan tidak cocok, salinan mentahnya diamankan, dan state direset dengan aman.',
-    )
+    return resetDenganCadangan(storage, rawText, 'Versi data tersimpan tidak cocok.')
   }
 
   if (!Array.isArray(parsed.items)) {
-    return resetDenganCadangan(
-      storage,
-      rawText,
-      'Format data tersimpan tidak valid, salinan mentahnya diamankan, dan state direset otomatis.',
-    )
+    return resetDenganCadangan(storage, rawText, 'Format data tersimpan tidak valid.')
   }
 
   const incomeProfileValid =
@@ -309,22 +331,33 @@ export function muatState(customStorage?: StorageLike | null): WorthItState {
     }
   }
 
-  let warning: string
+  let ringkasan: string
   if (!incomeProfileValid && invalidItemCount > 0) {
-    warning = `Profil pemasukan dan ${invalidItemCount} item rusak dilewati; salinan mentah diamankan.`
+    ringkasan = `Profil pemasukan dan ${invalidItemCount} item rusak dilewati.`
   } else if (!incomeProfileValid) {
-    warning = 'Profil pemasukan rusak dan direset; item valid dipertahankan dan salinan mentah diamankan.'
+    ringkasan = 'Profil pemasukan rusak dan direset; item valid dipertahankan.'
   } else {
-    warning = `${invalidItemCount} item di rak rusak dan dilewati; item valid dipertahankan dan salinan mentah diamankan.`
+    ringkasan = `${invalidItemCount} item di rak rusak dan dilewati; item valid dipertahankan.`
   }
 
-  cadangkanRawRusak(storage, rawText)
+  const backup = cadangkanRawRusak(storage, rawText)
+  if (!backup.ok) {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      incomeProfile,
+      items: validItems,
+      activeItemId: null,
+      storageWarning: `${ringkasan} Salinan cadangan gagal disimpan, sehingga data lama di penyimpanan utama dibiarkan utuh (tidak ditimpa).`,
+      lastUpdatedAt,
+    }
+  }
+
   const pulih: WorthItState = {
     schemaVersion: SCHEMA_VERSION,
     incomeProfile,
     items: validItems,
     activeItemId: null,
-    storageWarning: warning,
+    storageWarning: `${ringkasan} Salinan mentah diamankan ke ${backup.key}.`,
     lastUpdatedAt,
   }
   simpanStateAmanKeKeyUtama(storage, pulih)
