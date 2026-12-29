@@ -255,7 +255,7 @@ function resetDenganCadangan(
   }
 
   const kosong = buatStateKosong(
-    `${alasan} Salinan mentah diamankan ke ${backup.key} dan state direset otomatis.`,
+    'Data tersimpan rusak. Salinannya sudah diamankan dan rak dimulai dari kosong.',
   )
   simpanStateAmanKeKeyUtama(storage, kosong)
   return kosong
@@ -357,7 +357,7 @@ export function muatState(customStorage?: StorageLike | null): WorthItState {
     incomeProfile,
     items: validItems,
     activeItemId: null,
-    storageWarning: `${ringkasan} Salinan mentah diamankan ke ${backup.key}.`,
+    storageWarning: `${ringkasan} Salinan mentahnya sudah diamankan.`,
     lastUpdatedAt,
   }
   simpanStateAmanKeKeyUtama(storage, pulih)
