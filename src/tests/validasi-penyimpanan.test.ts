@@ -12,6 +12,7 @@ import {
   validasiProfil,
   type StorageLike,
 } from '../lib'
+import { KEY_RUSAK } from '../lib/penyimpanan'
 
 const ISO_AWAL = '2026-12-26T00:00:00.000Z'
 
@@ -130,8 +131,12 @@ describe('Validasi input (validasi.ts)', () => {
   })
 })
 
+function ambilKeyBackup(store: Map<string, string>): string[] {
+  return [...store.keys()].filter((key) => key.startsWith(`${KEY_RUSAK}:`))
+}
+
 describe('Penyimpanan localStorage & ekspor/impor JSON (penyimpanan.ts)', () => {
-  it('menyimpan, memuat, dan menghapus state dengan schemaVersion: 1', () => {
+  it('menyimpan, memuat, dan menghapus state dengan schemaVersion: 1 tanpa membuat key backup rusak', () => {
     const storage = buatMemoryStorage()
     const simpan = simpanState(
       { incomeProfile: PROFIL_VALID, items: [ITEM_ONE_TIME, ITEM_SUBSCRIPTION] },
@@ -145,37 +150,174 @@ describe('Penyimpanan localStorage & ekspor/impor JSON (penyimpanan.ts)', () => 
     expect(muat.storageWarning).toBeNull()
     expect(muat.incomeProfile?.netAmount).toBe(5_000_000)
     expect(muat.items).toHaveLength(2)
+    expect(ambilKeyBackup(storage.store)).toEqual([])
 
     expect(hapusState(storage)).toBe(true)
     const sesudahHapus = muatState(storage)
     expect(sesudahHapus.items).toEqual([])
     expect(sesudahHapus.incomeProfile).toBeNull()
+    expect(ambilKeyBackup(storage.store)).toEqual([])
   })
 
-  it('tidak crash jika JSON di localStorage rusak, schemaVersion salah, atau kuota penuh', () => {
+  it('mencadangkan JSON rusak ke key backup unik sebelum mereset key utama', () => {
+    const storage = buatMemoryStorage()
+    const urutanTulis: string[] = []
+    const trackedStorage: StorageLike = {
+      getItem: (key) => storage.getItem(key),
+      setItem: (key, value) => {
+        urutanTulis.push(key)
+        storage.setItem(key, value)
+      },
+      removeItem: (key) => storage.removeItem(key),
+    }
+
+    const rawRusak = '{bukan-json'
+    storage.setItem(STORAGE_KEY, rawRusak)
+
+    const hasil = muatState(trackedStorage)
+    const keysBackup = ambilKeyBackup(storage.store)
+
+    expect(hasil.items).toEqual([])
+    expect(hasil.incomeProfile).toBeNull()
+    expect(keysBackup).toHaveLength(1)
+    expect(storage.getItem(keysBackup[0])).toBe(rawRusak)
+    expect(hasil.storageWarning).toContain('diamankan')
+    expect(hasil.storageWarning).toContain(keysBackup[0])
+    expect(urutanTulis).toEqual([keysBackup[0], STORAGE_KEY])
+
+    // Setelah reset, key utama sekarang memuat state bersih tanpa warning
+    const muatBerikutnya = muatState(storage)
+    expect(muatBerikutnya.storageWarning).toBeNull()
+    expect(muatBerikutnya.items).toEqual([])
+  })
+
+  it('mencadangkan raw ke key unik saat schemaVersion tidak cocok atau struktur tidak valid', () => {
     const storage = buatMemoryStorage()
 
-    storage.setItem(STORAGE_KEY, '{json-rusak')
-    const dariRusak = muatState(storage)
-    expect(dariRusak.items).toEqual([])
-    expect(dariRusak.storageWarning).not.toBeNull()
-
-    storage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ schemaVersion: 99, incomeProfile: null, items: [] }),
-    )
+    const rawVersiSalah = JSON.stringify({
+      schemaVersion: 99,
+      incomeProfile: null,
+      items: [ITEM_ONE_TIME],
+    })
+    storage.setItem(STORAGE_KEY, rawVersiSalah)
     const dariVersiSalah = muatState(storage)
     expect(dariVersiSalah.items).toEqual([])
     expect(dariVersiSalah.storageWarning).toContain('Versi')
+    expect(dariVersiSalah.storageWarning).toContain('diamankan')
 
-    const storagePenuh: StorageLike = {
+    const rawBukanObjek = '[1, 2, 3]'
+    storage.setItem(STORAGE_KEY, rawBukanObjek)
+    const dariArray = muatState(storage)
+    expect(dariArray.items).toEqual([])
+    expect(dariArray.storageWarning).toContain('diamankan')
+
+    const rawItemsBukanArray = JSON.stringify({
+      schemaVersion: 1,
+      incomeProfile: null,
+      items: 'bukan-array',
+    })
+    storage.setItem(STORAGE_KEY, rawItemsBukanArray)
+    const dariItemsSalah = muatState(storage)
+    expect(dariItemsSalah.items).toEqual([])
+    expect(dariItemsSalah.storageWarning).toContain('diamankan')
+
+    const keysBackup = ambilKeyBackup(storage.store)
+    expect(keysBackup).toHaveLength(3)
+    expect(new Set(keysBackup).size).toBe(3)
+    expect(keysBackup.map((k) => storage.getItem(k))).toEqual([
+      rawVersiSalah,
+      rawBukanObjek,
+      rawItemsBukanArray,
+    ])
+  })
+
+  it('menyimpan dua kejadian data rusak berturut-turut di dua key backup berbeda tanpa saling menimpa', () => {
+    const storage = buatMemoryStorage()
+
+    const rawPertama = '{rusak-pertama'
+    storage.setItem(STORAGE_KEY, rawPertama)
+    muatState(storage)
+
+    const rawKedua = '{rusak-kedua'
+    storage.setItem(STORAGE_KEY, rawKedua)
+    muatState(storage)
+
+    const keysBackup = ambilKeyBackup(storage.store)
+    expect(keysBackup).toHaveLength(2)
+    expect(keysBackup[0]).not.toBe(keysBackup[1])
+    expect(storage.getItem(keysBackup[0])).toBe(rawPertama)
+    expect(storage.getItem(keysBackup[1])).toBe(rawKedua)
+  })
+
+  it('menyelamatkan item valid saat ada satu item cacat di rak dan mencadangkan raw ke key unik', () => {
+    const storage = buatMemoryStorage()
+    const rawCampuran = JSON.stringify({
+      schemaVersion: 1,
+      incomeProfile: PROFIL_VALID,
+      items: [ITEM_ONE_TIME, { id: 123, type: 'one_time', price: 'cacat' }, ITEM_SUBSCRIPTION],
+      activeItemId: null,
+      storageWarning: null,
+      lastUpdatedAt: ISO_AWAL,
+    })
+    storage.setItem(STORAGE_KEY, rawCampuran)
+
+    const hasil = muatState(storage)
+    const keysBackup = ambilKeyBackup(storage.store)
+
+    expect(hasil.incomeProfile?.netAmount).toBe(5_000_000)
+    expect(hasil.items).toHaveLength(2)
+    expect(hasil.items.map((item) => item.id)).toEqual(['laptop-1', 'ai-1'])
+    expect(keysBackup).toHaveLength(1)
+    expect(storage.getItem(keysBackup[0])).toBe(rawCampuran)
+    expect(hasil.storageWarning).toContain('diamankan')
+    expect(hasil.storageWarning).toContain(keysBackup[0])
+
+    // Key utama sudah diperbarui hanya berisi item valid
+    const muatUlang = muatState(storage)
+    expect(muatUlang.storageWarning).toBeNull()
+    expect(muatUlang.items).toHaveLength(2)
+  })
+
+  it('tidak menimpa key utama dan tidak mengklaim backup berhasil saat penulisan backup gagal', () => {
+    const storage = buatMemoryStorage()
+    const rawRusak = '{bukan-json-asli'
+    storage.setItem(STORAGE_KEY, rawRusak)
+
+    const keyDitulis: string[] = []
+    const storageGagalBackup: StorageLike = {
+      getItem: (key) => storage.getItem(key),
+      setItem: (key, value) => {
+        keyDitulis.push(key)
+        if (key.startsWith(`${KEY_RUSAK}:`)) {
+          throw new Error('QuotaExceededError')
+        }
+        storage.setItem(key, value)
+      },
+      removeItem: (key) => storage.removeItem(key),
+    }
+
+    const hasilMuat = muatState(storageGagalBackup)
+    expect(hasilMuat.items).toEqual([])
+    expect(hasilMuat.incomeProfile).toBeNull()
+    expect(hasilMuat.storageWarning).not.toBeNull()
+    expect(hasilMuat.storageWarning).toContain('gagal')
+    expect(hasilMuat.storageWarning).not.toContain('diamankan')
+
+    // Key utama tetap utuh dan tidak pernah ditimpa
+    expect(storage.getItem(STORAGE_KEY)).toBe(rawRusak)
+    expect(keyDitulis).toHaveLength(1)
+    expect(keyDitulis[0].startsWith(`${KEY_RUSAK}:`)).toBe(true)
+    expect(ambilKeyBackup(storage.store)).toEqual([])
+
+    // Pastikan simpanState tetap aman saat storage gagal tulis total
+    const storagePenuhTotal: StorageLike = {
       getItem: () => null,
       setItem: () => {
         throw new Error('QuotaExceededError')
       },
       removeItem: () => {},
     }
-    const gagalSimpan = simpanState({ incomeProfile: null, items: [] }, storagePenuh)
+    const gagalSimpan = simpanState({ incomeProfile: null, items: [] }, storagePenuhTotal)
     expect(gagalSimpan.ok).toBe(false)
     expect(gagalSimpan.warning).not.toBeNull()
   })
