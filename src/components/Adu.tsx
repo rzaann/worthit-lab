@@ -25,7 +25,7 @@ export function Adu({ aktif, items, profil }: { aktif: EvaluationInput; items: E
     { label: 'Jam kerja per bulan', nilai: sisi.map((s) => s.data.type === 'subscription' ? s.hasil.effectiveWorkTime.hours : null), format: (n) => `${angka(n)} jam` },
   ]
   return (
-    <section className="kaca adu" aria-label="Adu dua opsi">
+    <section className="adu" aria-label="Adu dua opsi">
       <h2 aria-live="polite">{sama ? 'Pilih dua hal yang berbeda' : menang < 0 ? 'Seri. Biaya bulanannya sama.' : `${nama(menang)} lebih ringan ${rupiah(banding.monthlyCostDelta)} sebulan`}</h2>
       <div className="adu-grid">
         {sisi.map((s, i) => (

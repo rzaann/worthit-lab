@@ -19,6 +19,7 @@ export function Ceklis({ awal, ubah }: { awal: ImpulseChecklist | null; ubah: (c
           {[true, false].map((n) => <button type="button" key={String(n)} aria-pressed={jawab[kunci] === n} onClick={() => pilih(kunci, n)}>{n ? 'Ya' : 'Nggak'}</button>)}
         </div>
       ))}
+      <div className="ceklis-maju" aria-hidden="true">{PERTANYAAN.map(({ kunci }, i) => <i key={kunci} data-isi={i < terisi} />)}</div>
       <div className="ceklis-kaki">
         <p className="bantuan">{terisi === PERTANYAAN.length ? 'Lengkap. Jawabanmu ikut masuk skor.' : `${terisi} dari ${PERTANYAAN.length} terjawab. Baru masuk skor setelah lengkap.`}</p>
         {terisi > 0 && <button type="button" onClick={() => { setJawab({}); ubah(null) }}>Kosongkan</button>}

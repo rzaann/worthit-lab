@@ -1,5 +1,5 @@
 import type { WorkTimeEquivalent } from '../types/worthit'
-import { angka, persen } from './format'
+import { angka } from './format'
 
 const HARI_SEBULAN = 22
 interface Props { waktu: WorkTimeEquivalent; perBulan: boolean; isiProfil: () => void }
@@ -18,9 +18,9 @@ export function BarJam({ waktu, perBulan, isiProfil }: Props) {
     <div className="barjam">
       <p><strong>{teks}</strong> habis buat bayar ini{perBulan ? ' tiap bulan' : ''}</p>
       <div className="hari" role="img" aria-label={`${teks} dari ${HARI_SEBULAN} hari kerja sebulan`}>
-        {Array.from({ length: HARI_SEBULAN }, (_, i) => <span key={i}><i style={{ width: `${Math.max(0, Math.min(1, hari - i)) * 100}%` }} /></span>)}
+        {Array.from({ length: HARI_SEBULAN }, (_, i) => <span key={i}><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, hari - i))})`, transitionDelay: `${i * 18}ms` }} /></span>)}
       </div>
-      <p className="bantuan">Satu kotak = satu hari kerja.{waktu.percentOfMonthlyIncome !== null && ` Ini ${persen(waktu.percentOfMonthlyIncome)} dari pemasukan sebulan.`}</p>
+      <p className="bantuan">Satu kotak sama dengan satu hari kerja, sebulan ada 22.</p>
     </div>
   )
 }
