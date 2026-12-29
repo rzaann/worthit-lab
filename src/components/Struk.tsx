@@ -8,7 +8,7 @@ import { unduh } from './unduh'
 import { Dialog } from './Dialog'
 import { Ikon } from './Ikon'
 
-const WARNA = { putih: 'Putih', merahmuda: 'Merah muda', kuning: 'Kuning' }
+const WARNA = { hijau: 'Hijau muda', putih: 'Putih', kuning: 'Kuning' }
 type Warna = keyof typeof WARNA
 const gigi = 18
 // Tepi bergerigi seperti kertas struk yang disobek.
@@ -19,7 +19,7 @@ const tepi = `polygon(${[
 
 export function Struk({ data, hasil, tutup, lapor }: { data: EvaluationInput; hasil: EvaluationResult; tutup: () => void; lapor: (t: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [warna, setWarna] = useState<Warna>('merahmuda')
+  const [warna, setWarna] = useState<Warna>('hijau')
   const [tanggal] = useState(() => new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))
   const [sibuk, setSibuk] = useState(false)
   const bisaBagi = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([], 'a.png', { type: 'image/png' })] })
