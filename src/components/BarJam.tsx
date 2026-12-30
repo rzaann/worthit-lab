@@ -7,15 +7,15 @@ interface Props { waktu: WorkTimeEquivalent; perBulan: boolean; isiProfil: () =>
 /** Satu kotak = satu hari kerja. Terisi sebanyak hari yang habis buat bayar ini. */
 export function BarJam({ waktu, perBulan, isiProfil }: Props) {
   if (waktu.hours === null || waktu.workDays === null) return (
-    <div className="barjam ajakan">
+    <div className="barjam ajakan slot">
       <p>{waktu.status === 'non_positive_wage' ? 'Biaya kerjamu lebih besar dari pemasukan, jadi jam kerjanya belum bisa dihitung.' : 'Mau tahu ini setara berapa jam kerja?'}</p>
-      <button type="button" className="tombol" onClick={isiProfil}>{waktu.status === 'non_positive_wage' ? 'Cek profil' : 'Isi pemasukan'}</button>
+      <button type="button" className="tombol" onClick={isiProfil}>{waktu.status === 'non_positive_wage' ? 'Cek profil' : 'Isi pemasukanku'}</button>
     </div>
   )
   const { hours, workDays: hari } = waktu
   const teks = hari < 1 ? `${angka(hours)} jam kerja` : hari > HARI_SEBULAN ? `${angka(hari / HARI_SEBULAN)} bulan kerja` : `${angka(hari)} hari kerja`
   return (
-    <div className="barjam">
+    <div className="barjam slot">
       <p><strong>{teks}</strong> habis buat bayar ini{perBulan ? ' tiap bulan' : ''}</p>
       <div className="hari" role="img" aria-label={`${teks} dari ${HARI_SEBULAN} hari kerja sebulan`}>
         {Array.from({ length: HARI_SEBULAN }, (_, i) => <span key={i}><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, hari - i))})`, transitionDelay: `${i * 18}ms` }} /></span>)}

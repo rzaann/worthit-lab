@@ -8,5 +8,5 @@ export type NamaIkon = keyof typeof IKON
 
 export function Ikon({ nama, ukuran = 20 }: { nama: NamaIkon; ukuran?: number }) {
   const Gambar = IKON[nama]
-  return <Gambar size={ukuran} aria-hidden="true" />
+  return <Gambar size={ukuran} strokeWidth={3} strokeLinecap="butt" strokeLinejoin="miter" aria-hidden="true" />
 }

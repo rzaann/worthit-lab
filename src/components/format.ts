@@ -11,6 +11,8 @@ export const rupiahPendek = (n: number) => {
   if (a >= 1e3) return `${t}${id1.format(a / 1e3)}\u00a0rb`
   return rupiah(n)
 }
+/** Nominal utuh, kecuali sudah belasan digit dan bakal merusak susunan. */
+export const rupiahMuat = (n: number) => (Math.abs(n) >= 1e10 ? `Rp\u00a0${rupiahPendek(n)}` : rupiah(n))
 export const persen = (n: number) => `${id.format(n)}%`
 export const angka = (n: number) => (Math.abs(n) < 100 ? id1 : id).format(n)
 /** "Rp 1.250.000" -> 1250000. Kosong atau huruf -> 0. */

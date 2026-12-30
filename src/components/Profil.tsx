@@ -48,7 +48,7 @@ export function Profil({ profil, simpan, tutup }: Props) {
           <div className="profil-uang">
             <div className="nominal"><KolomInput key={p.mode} kolom={NOMINAL[p.mode]} nilai={p.netAmount} ubah={(netAmount) => setP({ ...p, netAmount })} /></div>
             <KolomInput kolom={{ label: kuliah ? 'Ongkos kuliah sebulan' : 'Ongkos kerja sebulan', jenis: 'rupiah', min: 0, max: 5000000, langkah: 25000, bantuan: 'Transport, parkir, makan siang di luar.' }} nilai={p.monthlyWorkCost} ubah={(monthlyWorkCost) => setP({ ...p, monthlyWorkCost })} />
-            <div className="upah" aria-live="polite">
+            <div className="upah slot tua" aria-live="polite">
               {upah.effectiveHourlyWage === null ? (
                 <p>{upah.status === 'non_positive_wage' ? 'Ongkosnya lebih besar dari pemasukan. Cek lagi angkanya.' : 'Isi jam kerjanya dulu supaya bisa dihitung.'}</p>
               ) : (
@@ -72,7 +72,7 @@ export function Profil({ profil, simpan, tutup }: Props) {
           </div>
         </div>
         <div className="aksi profil-kaki">
-          <button className="tombol utama">Simpan pemasukan</button>
+          <button className="tombol rumput">Simpan pemasukan</button>
           {profil && <button type="button" className="tombol" onClick={() => { simpanJadwal(null); simpan(null) }}>Hapus</button>}
           <button type="button" className="tautan" onClick={() => { if (tetap) setP(isi); setTetap(!tetap) }}>{tetap ? 'Jamku nggak tetap, isi total seminggu aja' : 'Pilih jam masuk dan pulang aja'}</button>
         </div>

@@ -1,34 +1,22 @@
 import type { EvaluationInput, EvaluationType, ItemCategory, UsagePeriod } from '../types/worthit'
 import { BENCHMARK } from '../data/benchmark'
-import { KOLOM_BELI, KOLOM_LANGGANAN, NAMA_JENIS, NAMA_PERIODE, NAMA_PRIORITAS, NAMA_SIKLUS, PRESET } from '../data/preset'
+import { KOLOM_BELI, KOLOM_LANGGANAN, NAMA_JENIS, NAMA_PERIODE, NAMA_PRIORITAS, NAMA_SIKLUS } from '../data/preset'
 import { rupiah } from './format'
 import { Ikon } from './Ikon'
 import { KolomInput } from './KolomInput'
 import { Pilihan } from './Pilihan'
 
-interface Props { data: EvaluationInput; ubah: (d: EvaluationInput) => void; pilih: (d: EvaluationInput) => void; gantiJenis: (t: EvaluationType) => void }
+interface Props { data: EvaluationInput; ubah: (d: EvaluationInput) => void; gantiJenis: (t: EvaluationType) => void }
 
-export function Form({ data, ubah, pilih, gantiJenis }: Props) {
+export function Form({ data, ubah, gantiJenis }: Props) {
   const patokan = BENCHMARK[data.category]
   const maksPakai = (p: UsagePeriod) => (p === 'total' ? 2000 : KOLOM_BELI.usageCount.max)
   return (
     <section className="form" aria-label="Isi angkanya">
-      <h1>Beneran kepakai, atau cuma kepengin?</h1>
-      <Pilihan label="Jenis pengeluaran" tampilLabel={false} besar opsi={NAMA_JENIS} nilai={data.type} ubah={gantiJenis} />
-      <div className="contoh" key={data.type}>
-        <p>Mulai dari contoh</p>
-        {PRESET.filter((p) => p.type === data.type).map((p) => {
-          const pilihan = p.id === data.id.split('--')[0]
-          return (
-            <button type="button" key={p.id} className="contoh-baris" aria-pressed={pilihan} onClick={() => pilih(p)}>
-              <span>{p.name}</span><span>{pilihan ? 'Dipilih' : p.type === 'one_time' ? rupiah(p.price) : `${rupiah(p.pricePerCycle)}, ${NAMA_SIKLUS[p.billingCycle].toLowerCase()}`}</span>
-            </button>
-          )
-        })}
-      </div>
+      <Pilihan label="Jenis pengeluaran" tampilLabel={false} opsi={NAMA_JENIS} nilai={data.type} ubah={gantiJenis} />
       <div className="dua">
         <div className="kolom nama">
-          <label htmlFor="nama">Yang mau dihitung</label>
+          <label htmlFor="nama">Nama barang</label>
           <input id="nama" value={data.name} maxLength={40} autoComplete="off" placeholder="Misalnya gym dekat kos" onChange={(e) => ubah({ ...data, name: e.target.value })} />
         </div>
         <div className="kolom nama">
@@ -64,8 +52,8 @@ export function Form({ data, ubah, pilih, gantiJenis }: Props) {
           <KolomInput kolom={KOLOM_LANGGANAN.sharedMembers} nilai={data.sharedMembers} ubah={(sharedMembers) => ubah({ ...data, sharedMembers })} />
         </>
       )}
-      <p className="bantuan">Patokan bagus kategori ini: di bawah {rupiah(patokan.goodCostPerUseMax)} tiap pakai. Angka perkiraan.</p>
-      <Pilihan label="Ini buat kamu" opsi={NAMA_PRIORITAS} nilai={data.priority} ubah={(priority) => ubah({ ...data, priority })} />
+      <p className="bantuan">Batas sepadan kategori ini: di bawah {rupiah(patokan.goodCostPerUseMax)} tiap pakai. Angka perkiraan.</p>
+      <Pilihan label="Kamu beli ini karena" opsi={NAMA_PRIORITAS} nilai={data.priority} ubah={(priority) => ubah({ ...data, priority })} />
 
       <details className="lipat">
         <summary>Atur lebih detail<Ikon nama="bawah" /></summary>

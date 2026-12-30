@@ -16,10 +16,10 @@ export function terbang(dari: HTMLElement, ke: HTMLElement) {
     { transform: 'scale(.6)', opacity: 0 },
     { transform: 'translate(-34px, 46px) rotate(-9deg)', opacity: 1, offset: 0.4 },
     { transform: `translate(${x}px, ${y}px) rotate(6deg) scale(.25)`, opacity: 0.7 },
-  ], { duration: 640, easing: 'cubic-bezier(.45, 0, .25, 1)' })
+  ], { duration: 640, easing: 'steps(14)' })
   jalan.onfinish = () => {
     lembar.remove()
-    ke.animate([{ transform: 'none' }, { transform: 'scale(1.1)' }, { transform: 'scale(.97)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' })
+    ke.animate([{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'translateY(4px)' }, { transform: 'none' }], { duration: 320, easing: 'steps(8)' })
   }
 }
 
@@ -37,6 +37,6 @@ export function sebarTema(tombol: HTMLElement, ganti: () => void) {
   const r = tombol.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
   const jari = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
   document.startViewTransition(() => flushSync(ganti)).ready.then(() => {
-    document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${jari}px at ${x}px ${y}px)`] }, { duration: 480, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' })
+    document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${jari}px at ${x}px ${y}px)`] }, { duration: 480, easing: 'steps(12)', pseudoElement: '::view-transition-new(root)' })
   }).catch(() => undefined)
 }

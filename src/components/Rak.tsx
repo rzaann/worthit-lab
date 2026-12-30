@@ -7,6 +7,8 @@ import { Dialog } from './Dialog'
 import { persen, rupiah, tanggal } from './format'
 import { Ikon } from './Ikon'
 import { Lencana } from './Lencana'
+import { gambarUntuk } from './gambar'
+import { Piksel } from './Piksel'
 
 interface Props {
   items: EvaluationInput[]; profil: IncomeProfile | null; terhapus: EvaluationInput | null
@@ -31,11 +33,12 @@ export function Rak({ items, profil, terhapus, buka, ubahStatus, hapus, urungkan
         </>
       )}
       {terhapus && <div className="urungkan" role="status"><span>{terhapus.name || 'Tanpa nama'} dihapus</span><button type="button" onClick={urungkan}>Urungkan</button></div>}
-      {isi.length === 0 ? <p className="kosong">Rak masih kosong. Hitung sesuatu, lalu simpan biar kelihatan total bebannya.</p> : (
+      {isi.length === 0 ? <p className="kosong">Rak masih kosong. Pilih barang, lalu tekan Simpan biar kelihatan total bebannya.</p> : (
         <ul className="rak-daftar">
           {isi.map(({ data: d, hasil }) => (
             <li key={d.id}>
               <button type="button" className="rak-item" onClick={() => buka(d)}>
+                <Piksel nama={gambarUntuk(d)} ukuran={48} />
                 <strong>{d.name || 'Tanpa nama'}</strong>
                 <span>{rupiah(biayaBulanan(hasil))} per bulan</span>
                 {d.status === 'waiting' && d.reviewDate && <span>Cek lagi {tanggal(d.reviewDate)}</span>}

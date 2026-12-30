@@ -14,6 +14,11 @@ export const PRESET: EvaluationInput[] = [
 ]
 export const contohUntuk = (type: EvaluationType) => PRESET.find((p) => p.type === type)!
 
+/** Isian kosong buat barang milik pengguna sendiri. */
+export const barangBaru = (type: EvaluationType): EvaluationInput => type === 'one_time'
+  ? { ...dasar, id: 'baru', name: '', category: 'other', priority: 'want', type, price: 500000, extraOwnershipCost: 0, annualMaintenanceCost: 0, resaleValue: 0, lifespanMonths: 24, usageCount: 2, usagePeriod: 'week' }
+  : { ...dasar, id: 'baru', name: '', category: 'other', priority: 'want', type, pricePerCycle: 100000, billingCycle: 'monthly', sharedMembers: 1, monthlyUsageSessions: 8, annualReturnRatePct: 4, isAutoRenew: true }
+
 export const PROFIL_CONTOH: IncomeProfile = { mode: 'monthly', currency: 'IDR', netAmount: 4500000, workHoursPerWeek: 40, commuteHoursPerWeek: 5, monthlyWorkCost: 300000, updatedAt: AWAL }
 
 export const NAMA_JENIS: Record<EvaluationType, string> = { one_time: 'Beli sekali', subscription: 'Langganan' }

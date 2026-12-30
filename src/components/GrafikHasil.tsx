@@ -3,7 +3,7 @@ import type { SubscriptionMetrics } from '../types/worthit'
 import { rupiah, rupiahPendek } from './format'
 import { saatTampak } from './gerak'
 
-const sumbu = { stroke: 'var(--garis)', tick: { fill: 'var(--redup)', fontSize: 12 }, tickLine: false } as const
+const sumbu = { stroke: 'var(--garis)', tick: { fill: 'var(--redup)', fontSize: 18 }, tickLine: false } as const
 
 interface IsiTip { active?: boolean; label?: number | string; payload?: readonly { name?: unknown; value?: unknown; color?: string }[] }
 const Tip = ({ active, payload, label }: IsiTip) => active && payload?.length ? (
@@ -32,7 +32,7 @@ export function GrafikImpas({ a, b, bulanImpas }: { a: Garis; b: Garis; bulanImp
             <YAxis tickFormatter={rupiahPendek} width={58} {...sumbu} axisLine={false} />
             <Tooltip content={<Tip />} cursor={{ stroke: 'var(--redup)' }} />
             {bulanImpas !== null && bulanImpas > 0 && bulanImpas <= akhir && <ReferenceLine x={bulanImpas} stroke="var(--teks)" strokeDasharray="3 4"
-              label={{ value: 'Impas', position: 'top', fill: 'var(--teks)', fontSize: 12, fontWeight: 600 }} />}
+              label={{ value: 'Impas', position: 'top', fill: 'var(--teks)', fontSize: 18 }} />}
             <Line dataKey="a" name={a.nama} stroke="var(--seri-a)" strokeWidth={2} dot={false} activeDot={{ r: 5 }} isAnimationActive={false} />
             <Line dataKey="b" name={b.nama} stroke="var(--seri-b)" strokeWidth={2} dot={false} activeDot={{ r: 5 }} isAnimationActive={false} />
           </LineChart>
@@ -64,15 +64,15 @@ export function GrafikProyeksi({ metrik: m }: { metrik: SubscriptionMetrics }) {
       {adaImbal && <div className="legenda"><span><i className="seri-a" />Dipakai langganan</span><span><i className="seri-b" />Kalau ditabung</span></div>}
       <div className="grafik" ref={saatTampak}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={isi} margin={{ top: 24, right: 4, left: 4, bottom: 4 }} barGap={2}>
+          <BarChart data={isi} margin={{ top: 30, right: 4, left: 4, bottom: 4 }} barGap={2}>
             <XAxis dataKey="nama" {...sumbu} />
             <YAxis hide domain={[0, 'dataMax']} />
             <Tooltip cursor={{ fill: 'var(--garis)' }} content={<Tip />} />
-            <Bar dataKey="keluar" name="Dipakai langganan" fill="var(--seri-a)" radius={[4, 4, 0, 0]} maxBarSize={52} isAnimationActive={false}>
-              <LabelList dataKey="keluar" position="top" formatter={(v: unknown) => rupiahPendek(Number(v))} fill="var(--teks)" fontSize={12} fontWeight={600} />
+            <Bar dataKey="keluar" name="Dipakai langganan" fill="var(--seri-a)" maxBarSize={52} isAnimationActive={false}>
+              <LabelList dataKey="keluar" position="top" formatter={(v: unknown) => rupiahPendek(Number(v))} fill="var(--teks)" fontSize={20} />
             </Bar>
-            {adaImbal && <Bar dataKey="tabung" name="Kalau ditabung" fill="var(--seri-b)" radius={[4, 4, 0, 0]} maxBarSize={52} isAnimationActive={false}>
-              <LabelList dataKey="tabung" position="top" formatter={(v: unknown) => rupiahPendek(Number(v))} fill="var(--teks)" fontSize={12} fontWeight={600} />
+            {adaImbal && <Bar dataKey="tabung" name="Kalau ditabung" fill="var(--seri-b)" maxBarSize={52} isAnimationActive={false}>
+              <LabelList dataKey="tabung" position="top" formatter={(v: unknown) => rupiahPendek(Number(v))} fill="var(--teks)" fontSize={20} />
             </Bar>}
           </BarChart>
         </ResponsiveContainer>
