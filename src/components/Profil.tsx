@@ -74,7 +74,7 @@ export function Profil({ profil, simpan, tutup }: Props) {
         <div className="aksi profil-kaki">
           <button className="tombol rumput">Simpan pemasukan</button>
           {profil && <button type="button" className="tombol" onClick={() => { simpanJadwal(null); simpan(null) }}>Hapus</button>}
-          <button type="button" className="tautan" onClick={() => { if (tetap) setP(isi); setTetap(!tetap) }}>{tetap ? 'Jamku nggak tetap, isi total seminggu aja' : 'Pilih jam masuk dan pulang aja'}</button>
+          <button type="button" className="tautan" onClick={() => { if (tetap) setP(isi); setTetap(!tetap) }}>{tetap ? 'Isi total seminggu aja' : 'Pilih jam tiap hari aja'}</button>
         </div>
       </form>
     </Dialog>
