@@ -7,8 +7,10 @@ import { angka, rupiah } from './format'
 import { unduh } from './unduh'
 import { Dialog } from './Dialog'
 import { Ikon } from './Ikon'
+import { gambarUntuk } from './gambar'
+import { Piksel } from './Piksel'
 
-const WARNA = { hijau: 'Hijau muda', putih: 'Putih', kuning: 'Kuning' }
+const WARNA = { putih: 'Putih', hijau: 'Hijau muda', kuning: 'Kuning' }
 type Warna = keyof typeof WARNA
 const gigi = 18
 // Tepi bergerigi seperti kertas struk yang disobek.
@@ -19,7 +21,7 @@ const tepi = `polygon(${[
 
 export function Struk({ data, hasil, tutup, lapor }: { data: EvaluationInput; hasil: EvaluationResult; tutup: () => void; lapor: (t: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [warna, setWarna] = useState<Warna>('hijau')
+  const [warna, setWarna] = useState<Warna>('putih')
   const [tanggal] = useState(() => new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))
   const [sibuk, setSibuk] = useState(false)
   const bisaBagi = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([], 'a.png', { type: 'image/png' })] })
@@ -45,6 +47,7 @@ export function Struk({ data, hasil, tutup, lapor }: { data: EvaluationInput; ha
             <div className="struk" style={{ clipPath: tepi }}>
               <p className="struk-merek">WorthIt Lab</p>
               <p className="struk-tanggal">{tanggal}</p>
+              <Piksel nama={gambarUntuk(data)} ukuran={48} />
               <p className="struk-nama">{data.name.trim() || 'Tanpa nama'}</p>
               <hr />
               <p className="struk-label">Biaya tiap kali pakai</p>
@@ -68,7 +71,7 @@ export function Struk({ data, hasil, tutup, lapor }: { data: EvaluationInput; ha
             ))}
           </fieldset>
           <p className="bantuan">Ukurannya 1080 x 1920, pas buat status WhatsApp dan story Instagram.</p>
-          <button className="tombol utama" disabled={sibuk} onClick={() => buat('unduh')}><Ikon nama="unduh" />{sibuk ? 'Membuat gambar' : 'Unduh PNG'}</button>
+          <button className="tombol rumput" disabled={sibuk} onClick={() => buat('unduh')}><Ikon nama="unduh" />{sibuk ? 'Membuat gambar' : 'Unduh PNG'}</button>
           {bisaBagi && <button className="tombol" disabled={sibuk} onClick={() => buat('bagi')}><Ikon nama="bagikan" />Bagikan langsung</button>}
         </div>
       </div>

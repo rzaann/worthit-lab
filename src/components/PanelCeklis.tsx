@@ -6,7 +6,7 @@ export function PanelCeklis({ awal, ubah }: { awal: ImpulseChecklist | null; uba
   const [buka, setBuka] = useState(false)
   const id = useId()
   return (
-    <section className="panel-ceklis" aria-label="Ceklis impulsif">
+    <section className="panel-ceklis slot" aria-label="Ceklis impulsif">
       <div className="panel-atas">
         <div><h3>Impulsif nggak, ya?</h3><p className="bantuan">{awal ? 'Jawabanmu sudah ikut masuk skor.' : 'Jawab 5 pertanyaan singkat supaya skornya lebih pas buat kamu.'}</p></div>
         <button type="button" className="tombol" aria-expanded={buka} aria-controls={id} onClick={() => setBuka(!buka)}>{buka ? 'Tutup' : awal ? 'Ubah jawaban' : 'Mulai jawab'}</button>
