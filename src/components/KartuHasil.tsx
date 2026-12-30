@@ -10,6 +10,7 @@ import { Ikon } from './Ikon'
 import { PanelCeklis } from './PanelCeklis'
 import { gambarUntuk } from './gambar'
 import { Piksel } from './Piksel'
+import { Setara } from './Setara'
 
 const NADA: Record<ReasonTone, 'cek' | 'minus' | 'awas'> = { positive: 'cek', neutral: 'minus', warning: 'awas' }
 
@@ -51,9 +52,9 @@ export function Hitungan({ data, hasil: { metrics: m, headlineCost } }: { data: 
 
 interface Props {
   data: EvaluationInput; hasil: EvaluationResult; ubah: (d: EvaluationInput) => void
-  simpan: () => void; /** Ada kalau barangnya sudah di rak. */ perbarui?: () => void; bagikan: () => void; isiProfil: () => void
+  simpan: () => void; /** Ada kalau barangnya sudah di rak. */ perbarui?: () => void; bagikan: () => void; tautkan: () => void; isiProfil: () => void
 }
-export function KartuHasil({ data, hasil, ubah, simpan, perbarui, bagikan, isiProfil }: Props) {
+export function KartuHasil({ data, hasil, ubah, simpan, perbarui, bagikan, tautkan, isiProfil }: Props) {
   const langganan = data.type === 'subscription'
   const hari = hasil.recommendedCoolingOffDays
   return (
@@ -66,15 +67,17 @@ export function KartuHasil({ data, hasil, ubah, simpan, perbarui, bagikan, isiPr
         {hasil.metrics.kind === 'one_time' && hasil.metrics.isResaleProfit && <p>Harga jualnya lebih tinggi dari total biayanya.</p>}
       </div>
       <dl className="ringkasan">{ringkasan(hasil).map(([l, n]) => <div key={l}><dt>{l}</dt><dd>{n}</dd></div>)}</dl>
+      <Setara nominal={hasil.metrics.kind === 'one_time' ? hasil.metrics.grossTotalCost : hasil.metrics.monthlyEquivalent} perBulan={langganan} />
       <BarJam waktu={langganan ? hasil.effectiveWorkTime : hasil.upfrontWorkTime} perBulan={langganan} isiProfil={isiProfil} />
       <div className="aksi">
         {perbarui ? (
           <>
-            <button type="button" className="tombol rumput" onClick={perbarui}>Perbarui di rak</button>
+            <button type="button" className="tombol rumput" data-suara="simpan" onClick={perbarui}>Perbarui di rak</button>
             <button type="button" className="tombol" onClick={simpan}>Simpan jadi baru</button>
           </>
-        ) : <button type="button" className="tombol rumput" onClick={simpan}>{hari > 0 ? 'Simpan dan tunggu' : 'Simpan ke rak'}</button>}
+        ) : <button type="button" className="tombol rumput" data-suara="simpan" onClick={simpan}>{hari > 0 ? 'Simpan dan tunggu' : 'Simpan ke rak'}</button>}
         <button type="button" className="tombol" onClick={bagikan}>Buat struk</button>
+        <button type="button" className="tombol" onClick={tautkan}><Ikon nama="tautan" />Bagikan link</button>
       </div>
       <PanelCeklis key={data.id} awal={data.impulseCheck} ubah={(impulseCheck) => ubah({ ...data, impulseCheck })} />
     </section>

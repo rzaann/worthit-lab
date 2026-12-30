@@ -2,36 +2,50 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { EvaluationInput, EvaluationType, IncomeProfile, ItemStatus } from '../types/worthit'
 import { barangBaru, contohUntuk } from '../data/preset'
 import { LABEL_VERDICT } from '../data/komentar'
+import { HARGA_BALOK, muatCatatan, petiKebuka, rapikanCatatan, simpanCatatan, sisaHari, uangSelamat, type SemuaCatatan } from '../data/kebiasaan'
 import { layanan } from '../data/sumber'
+import { bacaTautan, buatTautan } from '../data/tautan'
 import { Adu } from './Adu'
 import { Contoh } from './Contoh'
 import { Form } from './Form'
 import { rupiahMuat } from './format'
 import { kurangiGerak, sebarTema, terbang } from './gerak'
 import { GrafikPakai } from './GrafikPakai'
-import { Ikon } from './Ikon'
+import { Ikon, type NamaIkon } from './Ikon'
 import { Hitungan, KartuHasil, Rincian } from './KartuHasil'
 import { Logo } from './Logo'
 import { Profil } from './Profil'
 import { Rak } from './Rak'
+import { Rumah } from './Rumah'
 import { Struk } from './Struk'
+import { aturSuara, bunyi, dengarTombol, suaraNyala } from './suara'
 import { unduh } from './unduh'
 
+type Layar = 'hitung' | 'adu' | 'rumah'
 type Tema = 'gelap' | 'terang'
 const bacaTema = (): Tema => { try { return localStorage.getItem('worthit-suasana') === 'malam' ? 'gelap' : 'terang' } catch { return 'terang' } }
 
 export default function Aplikasi() {
   const [awal] = useState(() => layanan.muat?.())
-  const [data, setData] = useState<EvaluationInput>(() => contohUntuk('subscription'))
+  const [kiriman] = useState(() => bacaTautan(location.hash))
+  const [data, setData] = useState<EvaluationInput>(() => (kiriman && kiriman !== 'rusak' ? kiriman : contohUntuk('subscription')))
+  const [dariTeman, setDariTeman] = useState(kiriman !== null && kiriman !== 'rusak')
+  const [catatan, setCatatan] = useState(muatCatatan)
   const draf = useRef<Partial<Record<EvaluationType, EvaluationInput>>>({})
   const [profil, setProfil] = useState<IncomeProfile | null>(awal?.incomeProfile ?? null)
   const [items, setItems] = useState<EvaluationInput[]>(awal?.items ?? [])
   const [terhapus, setTerhapus] = useState<{ item: EvaluationInput; posisi: number } | null>(null)
-  const [layar, setLayar] = useState<'hitung' | 'adu'>('hitung')
+  const [layar, setLayar] = useState<Layar>('hitung')
   const [buka, setBuka] = useState<'rak' | 'struk' | 'profil' | null>(null)
   const [padat, setPadat] = useState(false)
   const [tema, setTema] = useState<Tema>(bacaTema)
-  const [pesan, setPesan] = useState(awal?.storageWarning ?? '')
+  const [suara, setSuara] = useState(suaraNyala)
+  const [pesan, setPesan] = useState(() => {
+    if (awal?.storageWarning) return awal.storageWarning
+    if (kiriman === 'rusak') return 'Link hitungannya rusak atau kepotong. Minta temanmu kirim ulang.'
+    const kebuka = (awal?.items ?? []).filter((d) => d.reviewDate && petiKebuka(d))
+    return kebuka.length === 1 ? `Peti ${kebuka[0].name.trim() || 'Tanpa nama'} udah kebuka. Cek di Rak.` : kebuka.length > 1 ? `${kebuka.length} peti udah kebuka. Cek di Rak.` : ''
+  })
   const refHasil = useRef<HTMLDivElement>(null)
   const refRak = useRef<HTMLButtonElement>(null)
   const refPuncak = useRef<HTMLDivElement>(null)
@@ -60,6 +74,39 @@ export default function Aplikasi() {
     return () => o.disconnect()
   }, [])
 
+  // Isi link sudah terbaca, jadi alamatnya dibersihkan supaya refresh tidak mengulang kiriman teman.
+  useEffect(() => { if (kiriman !== null) history.replaceState(null, '', location.pathname + location.search) }, [kiriman])
+  // Link yang dibuka di tab yang sama hanya mengganti hash, jadi halamannya perlu dimuat ulang.
+  useEffect(() => {
+    const baca = () => { if (bacaTautan(location.hash) !== null) location.reload() }
+    addEventListener('hashchange', baca)
+    return () => removeEventListener('hashchange', baca)
+  }, [])
+  useEffect(() => { document.addEventListener('click', dengarTombol); return () => document.removeEventListener('click', dengarTombol) }, [])
+
+  function pindah(l: Layar) { setLayar(l); scrollTo({ top: 0, behavior: 'instant' }) }
+  function gantiSuara() { aturSuara(!suara); setSuara(!suara); if (!suara) bunyi('batu') }
+  function catatPakai(baru: SemuaCatatan) { setCatatan(baru); if (!simpanCatatan(baru)) setPesan('Catatan pakainya gagal disimpan. Penyimpanan browser penuh atau diblokir.') }
+  function pakai(id: string, tambah: boolean) {
+    const lama = catatan[id]?.pakai ?? []
+    catatPakai({ ...catatan, [id]: { ...catatan[id], pakai: tambah ? [...lama, new Date().toISOString()] : lama.slice(0, -1) } })
+  }
+  async function tautkan() {
+    const url = buatTautan(data), nama = data.name.trim() || 'Barangku'
+    if (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: 'WorthIt Lab', text: `Menurutmu ${nama} sepadan nggak?`, url }); return }
+      catch (e) { if ((e as Error).name === 'AbortError') return }
+    }
+    try { await navigator.clipboard.writeText(url) } catch {
+      // Alamat http tidak punya clipboard modern, jadi pakai cara lama.
+      const t = Object.assign(document.createElement('textarea'), { value: url })
+      document.body.append(t); t.select()
+      const berhasil = document.execCommand('copy'); t.remove()
+      if (!berhasil) { setPesan('Linknya nggak bisa disalin di browser ini.'); return }
+    }
+    setPesan('Link disalin. Tempel di chat temanmu.')
+  }
+
   function gantiTema(tombol: HTMLElement) {
     const baru = tema === 'gelap' ? 'terang' : 'gelap'
     sebarTema(tombol, () => { document.documentElement.dataset.tema = baru; setTema(baru) })
@@ -73,7 +120,7 @@ export default function Aplikasi() {
     const peringatan = layanan.simpan?.({ incomeProfile: p, items: i })
     setPesan(peringatan ? `${peringatan} Ekspor cadangan dari Rak biar datamu nggak hilang.` : kabar)
   }
-  const pilih = (d: EvaluationInput) => { if (d.type !== data.type) draf.current[data.type] = data; setData(d) }
+  const pilih = (d: EvaluationInput) => { if (d.type !== data.type) draf.current[data.type] = data; setData(d); setDariTeman(false) }
   function simpanRak() {
     const kini = new Date().toISOString()
     const baru: EvaluationInput = { ...data, id: `${data.id.split('--')[0]}--${Date.now()}`, status: 'waiting', reviewDate: hasil.recommendedReviewDate, createdAt: kini, updatedAt: kini }
@@ -101,7 +148,13 @@ export default function Aplikasi() {
     const baru: EvaluationInput = { ...data, status: diRak.status, reviewDate: tungguSama ? diRak.reviewDate : hasil.recommendedReviewDate, createdAt: diRak.createdAt, updatedAt: new Date().toISOString() }
     catat({ items: items.map((x) => x.id === baru.id ? baru : x) }, `${data.name.trim() || 'Tanpa nama'} diperbarui`)
   }
-  const ubahStatus = (id: string, status: ItemStatus) => catat({ items: items.map((x) => x.id === id ? { ...x, status, updatedAt: new Date().toISOString() } : x) })
+  function ubahStatus(d: EvaluationInput, status: ItemStatus) {
+    const kini = new Date().toISOString(), baru: EvaluationInput = { ...d, status, updatedAt: kini }
+    catatPakai({ ...catatan, [d.id]: { pakai: catatan[d.id]?.pakai ?? [], putus: kini } })
+    const uang = uangSelamat(baru, layanan.evaluasi(baru, profil))
+    const balok = Math.floor(uang / HARGA_BALOK + 1e-9)
+    catat({ items: items.map((x) => x.id === d.id ? baru : x) }, uang <= 0 ? '' : balok > 0 ? `${rupiahMuat(uang)} selamat. Rumahmu nambah ${balok.toLocaleString('id-ID')} balok.` : `${rupiahMuat(uang)} selamat. Belum cukup buat satu balok.`)
+  }
   function hapus(item: EvaluationInput) {
     setTerhapus({ item, posisi: items.findIndex((x) => x.id === item.id) })
     catat({ items: items.filter((x) => x.id !== item.id) })
@@ -112,28 +165,39 @@ export default function Aplikasi() {
     setTerhapus(null)
   }
   async function impor(f: File) {
-    try { const d = layanan.impor!(await f.text()); catat({ items: d.items, profil: d.incomeProfile }, 'Cadangan dipulihkan') }
-    catch { setPesan('File ini bukan cadangan WorthIt Lab. Pilih file JSON hasil ekspor.') }
+    try {
+      const teks = await f.text(), d = layanan.impor!(teks)
+      const c = rapikanCatatan((JSON.parse(teks) as { catatan?: unknown }).catatan)
+      if (Object.keys(c).length > 0) catatPakai(c)
+      catat({ items: d.items, profil: d.incomeProfile }, 'Cadangan dipulihkan')
+    } catch { setPesan('File ini bukan cadangan WorthIt Lab. Pilih file JSON hasil ekspor.') }
   }
 
+  function ekspor() {
+    const isi = JSON.parse(layanan.ekspor!({ incomeProfile: profil, items })) as object
+    unduh(new Blob([JSON.stringify({ ...isi, catatan }, null, 2)], { type: 'application/json' }), 'cadangan-worthit.json')
+  }
+  const kebuka = items.filter((d) => d.status === 'waiting' && d.reviewDate && sisaHari(d) <= 0).length
+  const menu: [Layar, string, NamaIkon][] = [['hitung', 'Hitung', 'hitung'], ['adu', 'Adu', 'adu'], ['rumah', 'Rumah', 'rumah']]
+
   return (
-    <div className="dunia" data-verdict={hasil.verdict}>
+    <div className="dunia" data-verdict={layar === 'hitung' ? hasil.verdict : 'worth_it'}>
       <div ref={refPuncak} className="puncak" />
-      <header className="atas" data-padat={padat || layar === 'adu'}>
+      <header className="atas" data-padat={padat}>
         <p className="merek"><Logo /><span>WorthIt Lab</span></p>
-        <h1>Beneran kepakai, atau cuma kepengin?</h1>
         {padat && layar === 'hitung' && (
           <button type="button" className="ringkas" onClick={keAtas} aria-label={`Balik ke atas. ${LABEL_VERDICT[hasil.verdict]}, skor ${Math.round(hasil.score)}`}>
             <strong>{hasil.headlineCost === null ? 'Belum kepakai' : rupiahMuat(hasil.headlineCost)}</strong><span>{LABEL_VERDICT[hasil.verdict]}</span>
           </button>
         )}
-        <nav aria-label="Layar" style={{ display: 'none' }}>
-          <button type="button" aria-current={layar === 'hitung' ? 'page' : undefined} onClick={() => setLayar('hitung')}>Hitung</button>
-          <button type="button" aria-current={layar === 'adu' ? 'page' : undefined} onClick={() => setLayar('adu')}>Adu opsi</button>
+        <nav className="menu" aria-label="Menu utama">
+          {menu.slice(0, 2).map(([l, nama, ikon]) => <button type="button" key={l} aria-current={layar === l ? 'page' : undefined} onClick={() => pindah(l)}><Ikon nama={ikon} />{nama}</button>)}
+          <button type="button" ref={refRak} className="rak-tombol" aria-label={`Rak, ${items.length} barang${kebuka > 0 ? `, ${kebuka} peti kebuka` : ''}`} onClick={() => { setTerhapus(null); setBuka('rak') }}><Ikon nama="rak" />Rak<span className="jumlah" data-kebuka={kebuka > 0}>{items.length}</span></button>
+          {menu.slice(2).map(([l, nama, ikon]) => <button type="button" key={l} aria-current={layar === l ? 'page' : undefined} onClick={() => pindah(l)}><Ikon nama={ikon} />{nama}</button>)}
         </nav>
+        <button type="button" className="ikon-tombol suara" data-suara="diam" onClick={gantiSuara} aria-label={suara ? 'Matikan suara' : 'Nyalakan suara'}><Ikon nama={suara ? 'suara' : 'bisu'} /></button>
         <button type="button" className="ikon-tombol suasana" onClick={(e) => gantiTema(e.currentTarget)} aria-label={tema === 'gelap' ? 'Ganti ke siang' : 'Ganti ke malam'}><Ikon nama={tema === 'gelap' ? 'matahari' : 'bulan'} /></button>
         <button type="button" className="tombol tombol-uang" onClick={() => setBuka('profil')} aria-label="Atur pemasukan"><Ikon nama="profil" /><span>Pemasukan</span></button>
-        <button type="button" ref={refRak} className="tombol rak-tombol" onClick={() => { setTerhapus(null); setBuka('rak') }}><Ikon nama="rak" />Rak<span className="jumlah">{items.length}</span></button>
       </header>
       <main>
         {layar === 'hitung' ? (
@@ -141,23 +205,28 @@ export default function Aplikasi() {
             <GrafikPakai data={data} hasil={hasil} profil={profil} />
             <div className="tanah">
               <div className="papan tata">
+                <div className="judul">
+                  <h1>Beneran kepakai, atau cuma kepengin?</h1>
+                  {dariTeman && <p className="kiriman" role="status">Ini hitungan kiriman temanmu. Ubah angkanya sesukamu.</p>}
+                </div>
                 <Contoh data={data} pilih={pilih} baru={mulaiBaru} />
                 <Form data={data} ubah={setData} gantiJenis={gantiJenis} />
                 <Hitungan data={data} hasil={hasil} />
                 <div className="kanan" ref={refHasil}>
-                  <KartuHasil data={data} hasil={hasil} ubah={setData} simpan={simpanRak} perbarui={diRak && perbaruiRak} bagikan={() => setBuka('struk')} isiProfil={() => setBuka('profil')} />
+                  <KartuHasil data={data} hasil={hasil} ubah={setData} simpan={simpanRak} perbarui={diRak && perbaruiRak} bagikan={() => setBuka('struk')} tautkan={() => void tautkan()} isiProfil={() => setBuka('profil')} />
                 </div>
               </div>
               <Rincian hasil={hasil} />
               <footer>Harga dan batas sepadan di sini cuma perkiraan. Ganti dengan angka yang kamu temui.</footer>
             </div>
           </>
-        ) : <div className="adu-layar"><h1>Mending yang mana?</h1><Adu aktif={data} items={items} profil={profil} /></div>}
+        ) : layar === 'adu' ? <Adu aktif={data} items={items} profil={profil} />
+          : <Rumah items={items} profil={profil} catatan={catatan} mulai={() => pindah('hitung')} />}
       </main>
       {buka === 'profil' && <Profil profil={profil} tutup={() => setBuka(null)} simpan={(p) => { setBuka(null); catat({ profil: p }, p ? 'Pemasukan tersimpan' : 'Pemasukan dihapus') }} />}
-      {buka === 'rak' && <Rak items={items} profil={profil} terhapus={terhapus?.item ?? null} ubahStatus={ubahStatus} hapus={hapus} urungkan={urungkan}
+      {buka === 'rak' && <Rak items={items} profil={profil} catatan={catatan} terhapus={terhapus?.item ?? null} ubahStatus={ubahStatus} pakai={pakai} hapus={hapus} urungkan={urungkan}
         buka={(d) => { pilih(d); setLayar('hitung'); setBuka(null) }} isiProfil={() => setBuka('profil')} tutup={() => setBuka(null)} impor={impor}
-        ekspor={() => unduh(new Blob([layanan.ekspor!({ incomeProfile: profil, items })], { type: 'application/json' }), 'cadangan-worthit.json')} />}
+        ekspor={ekspor} />}
       {buka === 'struk' && <Struk data={data} hasil={hasil} tutup={() => setBuka(null)} lapor={setPesan} />}
       <div className="pesan" role="status" popover="manual" ref={refPesan}>{pesan}</div>
     </div>
