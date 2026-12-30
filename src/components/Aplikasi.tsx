@@ -220,7 +220,7 @@ export default function Aplikasi() {
               <footer>Harga dan batas sepadan di sini cuma perkiraan. Ganti dengan angka yang kamu temui.</footer>
             </div>
           </>
-        ) : layar === 'adu' ? <Adu aktif={data} items={items} profil={profil} />
+        ) : layar === 'adu' ? <Adu aktif={data} items={items} profil={profil} hitung={(d) => { pilih(d.id.startsWith('buatan-') ? { ...d, id: 'baru' } : d); pindah('hitung') }} />
           : <Rumah items={items} profil={profil} catatan={catatan} mulai={() => pindah('hitung')} />}
       </main>
       {buka === 'profil' && <Profil profil={profil} tutup={() => setBuka(null)} simpan={(p) => { setBuka(null); catat({ profil: p }, p ? 'Pemasukan tersimpan' : 'Pemasukan dihapus') }} />}

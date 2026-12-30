@@ -1,6 +1,7 @@
 import type { IncomeProfile } from '../types/worthit'
 
 /** Jadwal cuma cara mengisi. Yang masuk ke rumus tetap jam per minggu di IncomeProfile. */
+export interface JamHari { masuk: number; pulang: number; istirahat: number }
 export interface Jadwal {
   /** Menit dari tengah malam. */
   masuk: number
@@ -10,6 +11,9 @@ export interface Jadwal {
   istirahat: number
   /** Menit sekali berangkat. */
   jalan: number
+  /** true: jam tiap hari memakai `rinci`, bukan masuk dan pulang yang sama. */
+  beda?: boolean
+  rinci?: JamHari[]
 }
 
 const SEHARI = 1440
@@ -20,12 +24,25 @@ export const JADWAL_AWAL: Jadwal = { masuk: 480, pulang: 1020, hari: SENIN_JUMAT
 
 export const jamTeks = (menit: number) => `${String(Math.floor(menit / 60)).padStart(2, '0')}.${String(menit % 60).padStart(2, '0')}`
 
+export const jamHari = (j: Jadwal, i: number): JamHari => (j.beda && j.rinci?.[i]) || { masuk: j.masuk, pulang: j.pulang, istirahat: j.istirahat }
 /** Pulang lebih awal dari masuk berarti pulangnya besok, misalnya shift malam. */
+const lamaHari = (h: JamHari) => (h.pulang - h.masuk + SEHARI) % SEHARI
+const bersih = (h: JamHari) => Math.max(0, lamaHari(h) - h.istirahat) / 60
+
 export function hitungJadwal(j: Jadwal) {
-  const durasi = (j.pulang - j.masuk + SEHARI) % SEHARI
-  const perHari = Math.max(0, durasi - j.istirahat) / 60
-  const hari = j.hari.filter(Boolean).length
-  return { durasi, perHari, hari, besok: j.pulang < j.masuk, kerja: perHari * hari, jalan: (j.jalan * 2 * hari) / 60 }
+  /** Jam bersih Senin sampai Minggu. null = libur. */
+  const tiap = j.hari.map((masuk, i) => (masuk ? bersih(jamHari(j, i)) : null))
+  const isi = tiap.filter((n) => n !== null)
+  const besok = j.hari.some((masuk, i) => { const h = jamHari(j, i); return masuk && h.pulang < h.masuk })
+  return { durasi: lamaHari(j), tiap, hari: isi.length, besok, terpendek: Math.min(...isi), terpanjang: Math.max(...isi), kerja: isi.reduce((a, b) => a + b, 0), jalan: (j.jalan * 2 * isi.length) / 60 }
+}
+
+/** Waktu dibuat beda, semua hari mulai dari jam yang sekarang, jadi tinggal ganti yang memang beda. */
+export function aturBeda(j: Jadwal, beda: boolean): Jadwal {
+  const sama = { masuk: j.masuk, pulang: j.pulang, istirahat: j.istirahat }
+  if (beda) return { ...j, beda, rinci: j.rinci ?? j.hari.map(() => sama) }
+  const pernahDiganti = j.rinci?.some((h) => h.masuk !== sama.masuk || h.pulang !== sama.pulang || h.istirahat !== sama.istirahat)
+  return { ...j, beda, rinci: pernahDiganti ? j.rinci : undefined }
 }
 
 const cocok = (j: Jadwal, p: IncomeProfile) => {
@@ -37,7 +54,7 @@ function baca(): Jadwal | null {
   try {
     const j = JSON.parse(localStorage.getItem(KUNCI) ?? 'null') as Jadwal | null
     const menit = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < SEHARI
-    return j && menit(j.masuk) && menit(j.pulang) && menit(j.istirahat) && menit(j.jalan) && Array.isArray(j.hari) && j.hari.length === 7 ? j : null
+    return j && menit(j.masuk) && menit(j.pulang) && menit(j.istirahat) && menit(j.jalan) && Array.isArray(j.hari) && j.hari.length === 7 && (!j.beda || (Array.isArray(j.rinci) && j.rinci.length === 7 && j.rinci.every((h) => h && menit(h.masuk) && menit(h.pulang) && menit(h.istirahat)))) ? j : null
   } catch { return null }
 }
 
