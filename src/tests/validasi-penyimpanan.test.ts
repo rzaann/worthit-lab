@@ -181,8 +181,10 @@ describe('Penyimpanan localStorage & ekspor/impor JSON (penyimpanan.ts)', () => 
     expect(hasil.incomeProfile).toBeNull()
     expect(keysBackup).toHaveLength(1)
     expect(storage.getItem(keysBackup[0])).toBe(rawRusak)
-    expect(hasil.storageWarning).toContain('diamankan')
-    expect(hasil.storageWarning).toContain(keysBackup[0])
+    expect(hasil.storageWarning).toBe(
+      'Data tersimpan rusak. Salinannya sudah diamankan dan rak dimulai dari kosong.',
+    )
+    expect(hasil.storageWarning).not.toContain(KEY_RUSAK)
     expect(urutanTulis).toEqual([keysBackup[0], STORAGE_KEY])
 
     // Setelah reset, key utama sekarang memuat state bersih tanpa warning
@@ -194,6 +196,9 @@ describe('Penyimpanan localStorage & ekspor/impor JSON (penyimpanan.ts)', () => 
   it('mencadangkan raw ke key unik saat schemaVersion tidak cocok atau struktur tidak valid', () => {
     const storage = buatMemoryStorage()
 
+    const pesanReset =
+      'Data tersimpan rusak. Salinannya sudah diamankan dan rak dimulai dari kosong.'
+
     const rawVersiSalah = JSON.stringify({
       schemaVersion: 99,
       incomeProfile: null,
@@ -202,14 +207,14 @@ describe('Penyimpanan localStorage & ekspor/impor JSON (penyimpanan.ts)', () => 
     storage.setItem(STORAGE_KEY, rawVersiSalah)
     const dariVersiSalah = muatState(storage)
     expect(dariVersiSalah.items).toEqual([])
-    expect(dariVersiSalah.storageWarning).toContain('Versi')
-    expect(dariVersiSalah.storageWarning).toContain('diamankan')
+    expect(dariVersiSalah.storageWarning).toBe(pesanReset)
+    expect(dariVersiSalah.storageWarning).not.toContain(KEY_RUSAK)
 
     const rawBukanObjek = '[1, 2, 3]'
     storage.setItem(STORAGE_KEY, rawBukanObjek)
     const dariArray = muatState(storage)
     expect(dariArray.items).toEqual([])
-    expect(dariArray.storageWarning).toContain('diamankan')
+    expect(dariArray.storageWarning).toBe(pesanReset)
 
     const rawItemsBukanArray = JSON.stringify({
       schemaVersion: 1,
@@ -219,7 +224,7 @@ describe('Penyimpanan localStorage & ekspor/impor JSON (penyimpanan.ts)', () => 
     storage.setItem(STORAGE_KEY, rawItemsBukanArray)
     const dariItemsSalah = muatState(storage)
     expect(dariItemsSalah.items).toEqual([])
-    expect(dariItemsSalah.storageWarning).toContain('diamankan')
+    expect(dariItemsSalah.storageWarning).toBe(pesanReset)
 
     const keysBackup = ambilKeyBackup(storage.store)
     expect(keysBackup).toHaveLength(3)
@@ -270,7 +275,7 @@ describe('Penyimpanan localStorage & ekspor/impor JSON (penyimpanan.ts)', () => 
     expect(keysBackup).toHaveLength(1)
     expect(storage.getItem(keysBackup[0])).toBe(rawCampuran)
     expect(hasil.storageWarning).toContain('diamankan')
-    expect(hasil.storageWarning).toContain(keysBackup[0])
+    expect(hasil.storageWarning).not.toContain(KEY_RUSAK)
 
     // Key utama sudah diperbarui hanya berisi item valid
     const muatUlang = muatState(storage)
