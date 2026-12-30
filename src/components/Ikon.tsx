@@ -1,7 +1,7 @@
-import { Check, CircleAlert, ChevronDown, Clock, Download, Minus, Moon, Plus, Share, SlidersHorizontal, Sun, Trash2, Wallet, X } from 'lucide-react'
+import { Calculator, Check, CircleAlert, ChevronDown, Clock, Download, House, Link, Minus, Moon, Package, Plus, Scale, Share, Sun, Trash2, Volume2, VolumeX, Wallet, X } from 'lucide-react'
 
 const IKON = {
-  cek: Check, silang: X, minus: Minus, tambah: Plus, rak: SlidersHorizontal, matahari: Sun, bulan: Moon,
+  cek: Check, silang: X, minus: Minus, tambah: Plus, rak: Package, hitung: Calculator, adu: Scale, rumah: House, tautan: Link, suara: Volume2, bisu: VolumeX, matahari: Sun, bulan: Moon,
   bagikan: Share, unduh: Download, hapus: Trash2, bawah: ChevronDown, awas: CircleAlert, jam: Clock, profil: Wallet,
 }
 export type NamaIkon = keyof typeof IKON

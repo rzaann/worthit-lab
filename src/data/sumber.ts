@@ -1,5 +1,5 @@
 // Satu-satunya pintu dari tampilan ke logika. Bentuk datanya mengikuti src/types/worthit.ts.
-// Mesin hitung V1 aktif dari src/lib; bandingkan tetap stub aman untuk V1.1.
+// Mesin hitung dari src/lib. `bandingkan` menggabungkan dua hasil `evaluasi`, tanpa rumus biaya baru.
 import type {
   ComparisonPairResult,
   EvaluationInput,
@@ -16,8 +16,6 @@ import {
   muatState,
   simpanState,
 } from '../lib'
-import { BANDING_DUMMY, HASIL_DUMMY } from './hasilDummy'
-import { contohUntuk } from './preset'
 
 /** true = angka hasil masih contoh dan tidak mengikuti isian. */
 export const PAKAI_DUMMY = false
@@ -39,22 +37,21 @@ export interface Layanan {
   impor?(teks: string): Pick<WorthItState, 'incomeProfile' | 'items'>
 }
 
-/** Stub V1.1: id barang tersimpan berbentuk "gym--1766...", dipakai hanya oleh `bandingkan`. */
-const asal = (i: EvaluationInput) => {
-  const id = i.id.split('--')[0]
-  return HASIL_DUMMY[id]?.type === i.type ? id : contohUntuk(i.type).id
-}
-
 export const layanan: Layanan = {
   evaluasi: (input, profil) => evaluasiPembelian(input, profil),
   hitungUpah: (profil) => hitungUpahRiil(profil),
-  // Stub aman V1.1 (tab Adu opsi belum diaktifkan di V1).
-  bandingkan: (kiri, kanan) => {
-    const [a, b] = [asal(kiri), asal(kanan)]
-    const h = BANDING_DUMMY[`${a}|${b}`]
-    return h
-      ? { ...h, leftItemId: kiri.id, rightItemId: kanan.id, winnerItemId: h.winnerItemId === a ? kiri.id : kanan.id }
-      : { leftItemId: kiri.id, rightItemId: kanan.id, winnerItemId: null, monthlyCostDelta: 0, breakEvenMonths: null, explanation: 'Biaya bulanannya sama.' }
+  bandingkan: (kiri, kanan, profil) => {
+    const [a, b] = [kiri, kanan].map((x) => layanan.evaluasi(x, profil))
+    const selisih = biayaBulanan(a) - biayaBulanan(b)
+    const pemenang = Math.abs(selisih) < 0.5 ? null : selisih < 0 ? kiri : kanan
+    // Impas hanya ada antara beli putus dan langganan: bulan saat total langganan menyamai biaya bersih barangnya.
+    const beli = [a, b].map((h) => h.metrics).find((m) => m.kind === 'one_time')
+    const langganan = [a, b].map((h) => h.metrics).find((m) => m.kind === 'subscription')
+    const impas = beli && langganan && langganan.monthlyEquivalent > 0 ? Math.ceil(beli.netTotalCost / langganan.monthlyEquivalent - 1e-4) : null
+    return {
+      leftItemId: kiri.id, rightItemId: kanan.id, winnerItemId: pemenang?.id ?? null, monthlyCostDelta: Math.abs(selisih), breakEvenMonths: impas,
+      explanation: pemenang ? `${pemenang.name.trim() || 'Tanpa nama'} lebih ringan per bulan.` : 'Biaya bulanannya sama.',
+    }
   },
   muat: () => muatState(),
   simpan: (state) => simpanState(state).warning,
